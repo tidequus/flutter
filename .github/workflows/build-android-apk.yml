@@ -1,0 +1,52 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Read-only: this workflow never creates Releases or pushes anything.
+permissions:
+  contents: read
+
+concurrency:
+  group: build-android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run tests
+        run: flutter test
+
+      # Release build signed with the debug key (see android/app/build.gradle.kts).
+      # Good for installing on your own phone; not for Google Play.
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk hello_world.apk
+
+      # Kept for 1 day only. No GitHub Release and no download link are made.
+      - uses: actions/upload-artifact@v5
+        with:
+          name: hello_world-apk
+          path: hello_world.apk
+          retention-days: 1
